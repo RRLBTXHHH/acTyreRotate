@@ -1,24 +1,33 @@
-# acTyreRotate
+# acTyreRotate V1.1
 
-Assetto Corsa 的 Python 轮胎 HUD，显示四轮状态、胎压和滑移变化。当前项目从 `acTyreRotate_v1.0.zip` 导入。本地标签 `v1.0` 对应压缩包内的原始文件。
+Assetto Corsa 的四轮轮胎 HUD。用一个透明窗口查看四个车轮的胎压、胎芯温度、滑移和磨损，根据消耗最快的轮胎估算还能跑多少圈。适用于支持 Lua 应用的 Custom Shaders Patch（CSP）。
 
-## 项目入口
+**[下载 V1.1 安装包](https://github.com/RRLBTXHHH/acTyreRotate/releases/download/v1.1/acTyreRotate_v1.1.zip)** · [中文使用指南](docs/USAGE.md) · [English guide](docs/USAGE_EN.md) · [开发与测试](docs/DEVELOPMENT.md) · [更新记录](CHANGELOG.md)
 
-- [主程序](apps/python/acTyreRotate/acTyreRotate.py) 包含游戏回调、轮胎状态计算及 HUD 绘制。
-- [默认参数](apps/python/acTyreRotate/settings_defaults.ini) 控制缩放、背景透明度、滑移阈值和备用目标胎压。运行时生成的 `settings.ini` 只保存个人设置。
-- [数字纹理](apps/python/acTyreRotate/g/) 和 [开关图标](content/gui/icons/) 需要保留相对位置。
+## 三步上车
 
-## 离线验证
+1. 退出驾驶会话。用过 Python 版的玩家先在 Content Manager 的 Assetto Corsa 应用设置里禁用旧版 `acTyreRotate`，记下缩放和窗口位置。
+2. 把上方的 `acTyreRotate_v1.1.zip` 拖进 Content Manager，打开下载列表并点击安装。手动安装可把包内的 `apps` 合并到含 `acs.exe` 的游戏根目录。
+3. 进入练习赛，在右侧应用栏打开 **acTyreRotate**。打开应用设置，看到 `acTyreRotate V1.1 Settings` 就是新版。默认缩放 100%，点中间的 `+` 三次可调到 130%。
 
-在仓库根目录执行 `python -B tests/smoke.py`。测试使用模拟的游戏接口，在临时目录检查初始化、图像加载、渲染调用、缩放和设置保存。真实画面和车辆数据需要在游戏内验证。
+如果下载的是 GitHub 的 `Source code` 压缩包，请先解开外层源码目录，只复制 [apps/lua/acTyreRotate](apps/lua/acTyreRotate) 到游戏的 `apps/lua/` 下。安装 Lua 版不会自动移除 Python 版。
 
-## 打包
+## 看懂窗口
 
-从仓库根目录执行以下命令，生成只包含已提交的游戏文件的 ZIP。根目录直接保留 `apps` 和 `content` 两个文件夹。
+| 位置 | 读数 |
+| --- | --- |
+| 上排 / 下排 | 前轮 / 后轮，左右与驾驶方向一致 |
+| 轮胎上方或下方的白字 | 胎压，单位 PSI |
+| 胎块内的数字和底色 | 胎芯温度（°C），蓝色偏冷，绿色接近工作区，橙红偏热 |
+| 外侧弹性条 / 最外侧细条 | 滑移强度 / 估计剩余寿命 |
+| 中央 `Laps` | 四轮有效估计的最小值，关闭磨损时显示 `NO WEAR` |
 
-```powershell
-New-Item -ItemType Directory -Force -Path dist | Out-Null
-git archive --format=zip --output=dist/acTyreRotate.zip HEAD -- apps content
-```
+不同车辆提供的磨损数据不同。起步时出现 `-- Laps` 可以先正常跑一圈。详见[估算方法与常见问题](docs/USAGE.md)。
 
-原始 ZIP 的 SHA-256 为 `24f818b06b9f7a9601b86030d694dc206b236853a07d1a3f151ff785116730a2`。
+## 版本与署名
+
+- 原开发者 **LIUZR**，GitHub 用户名 `carl0900`。V1.1 延续其提供的 Lua 实现及图标。
+- [RRLBTXHHH](https://github.com/RRLBTXHHH) 负责仓库维护、版本整理、文档、测试与打包。
+- [V1.1 Lua 源码](apps/lua/acTyreRotate/acTyreRotate.lua) · [应用清单](apps/lua/acTyreRotate/manifest.ini) · [V1.0 Python 历史快照](https://github.com/RRLBTXHHH/acTyreRotate/tree/v1.0)
+
+本项目按 [GNU General Public License 第 3 版](LICENSE)（`GPL-3.0-only`）发布。经授权，许可范围包括本仓库中的 Lua 版、历史 Python 版及随附的项目素材。项目不附带游戏、CSP 或系统字体。软件按现状提供，不作担保。

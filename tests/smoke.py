@@ -1,64 +1,50 @@
-"""Exercise the HUD entry points without a game installation."""
-
-import runpy
-import shutil
-import sys
-import tempfile
-import unittest
+"""Run from the repository root with Python and Lupa's LuaJIT 2.1 runtime."""
+from hashlib import sha256
 from pathlib import Path
-from types import SimpleNamespace
-from unittest.mock import MagicMock, patch
+from tempfile import TemporaryDirectory
+from unittest import TestCase, main
+from zipfile import ZipFile
+import sys
 
+from lupa.luajit21 import LuaRuntime
 
 ROOT = Path(__file__).resolve().parents[1]
-APP = Path("apps/python/acTyreRotate")
+sys.path.insert(0, str(ROOT))
+from tools.build import APP, build
 
 
-class HudTest(unittest.TestCase):
+class ReleaseTests(TestCase):
+    def test_install_package(self):
+        with TemporaryDirectory() as tmp:
+            output = Path(tmp)
+            path = build(output)
+            self.assertEqual(path.name, "acTyreRotate_v1.1.zip")
+            digest = sha256(path.read_bytes()).hexdigest()
+            self.assertEqual((output / "SHA256SUMS.txt").read_text().split(), [digest, path.name])
+            self.assertEqual(sha256(build(output).read_bytes()).hexdigest(), digest)
+            with ZipFile(path) as archive:
+                self.assertIsNone(archive.testzip())
+                expected = ["manifest.ini", "acTyreRotate.lua", "icon.png",
+                            "LICENSE.txt", "USAGE.md", "USAGE_EN.md"]
+                self.assertCountEqual(archive.namelist(), [(APP / n).as_posix() for n in expected])
+                self.assertEqual(archive.read(f"{APP.as_posix()}/LICENSE.txt"),
+                                 (ROOT / "LICENSE").read_bytes())
+                for name in expected[:3]:
+                    self.assertEqual(archive.read((APP / name).as_posix()),
+                                     (ROOT / APP / name).read_bytes())
+
+    def run_lua(self, scenario):
+        lua = LuaRuntime()
+        for path in (ROOT / "tests/mock_csp.lua", ROOT / APP / "acTyreRotate.lua",
+                     ROOT / "tests" / scenario):
+            lua.execute(path.read_text(encoding="utf-8"), name="@" + path.name)
+
     def test_hud(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            base = Path(tmp) / APP
-            base.mkdir(parents=True)
-            for name in ("acTyreRotate.py", "settings_defaults.ini"):
-                shutil.copyfile(ROOT / APP / name, base / name)
+        self.run_lua("hud.lua")
 
-            ac = MagicMock()
-            ac.getCarName.return_value = "test_car"
-            ac.getCarTyreCompound.return_value = "test_tyre"
-            fields = dict(SpeedKMH=120, Load=[3000] * 4, NdSlip=[0.1, 0.5, 1.1, 1.6],
-                          SlipAngle=[0.04] * 4, SlipRatio=[0.03] * 4, CamberRad=[-0.03] * 4,
-                          DynamicPressure=[26.5] * 4, CurrentTyresCoreTemp=[85] * 4)
-            ac.getCarState.side_effect = lambda car, name: fields[name]
-            acsys = SimpleNamespace(CS=SimpleNamespace(**{k: k for k in fields}),
-                                    GL=SimpleNamespace(Triangles=4, Quads=7))
-            ac.newTexture.side_effect = iter(range(1, 23))
-            with patch.dict(sys.modules, {"ac": ac, "acsys": acsys}):
-                hud = runpy.run_path(str(base / "acTyreRotate.py"))
-                self.assertEqual(hud["acMain"]("test"), "acTyreRotate")
-                ac.addRenderCallback.assert_called_once()
-                hud["on_app_activated"]()
-                for _ in range(4):
-                    hud["acUpdate"](1 / 60)
-                    hud["on_render"](1 / 60)
-                self.assertGreater(ac.glQuadTextured.call_count, 0)
-                self.assertGreater(ac.getCarState.call_count, 0)
-                initial = hud["SettingsStore"](str(base)).load()["scale"]
-                delta = 0.1 if initial < 2.4 else -0.1
-                hud["on_click_scale_up" if delta > 0 else "on_click_scale_down"]()
-                hud["acShutdown"]()
-                self.assertTrue((base / "settings.ini").is_file())
-                saved = hud["SettingsStore"](str(base)).load()
-                self.assertAlmostEqual(saved["scale"], initial + delta)
-                for call in ac.log.call_args_list:
-                    self.assertNotIn("Error in", call.args[0], call.args[0])
-
-            textures = {ROOT / call.args[0] for call in ac.newTexture.call_args_list}
-            self.assertEqual(len(textures), 22)
-            for state in ("ON", "OFF"):
-                textures.add(ROOT / "content/gui/icons" / ("acTyreRotate_" + state + ".png"))
-            for path in textures:
-                self.assertEqual(path.read_bytes()[:8], b"\x89PNG\r\n\x1a\n", str(path))
+    def test_wear_curve(self):
+        self.run_lua("wear_curve.lua")
 
 
 if __name__ == "__main__":
-    unittest.main()
+    main(verbosity=2)
