@@ -1,9 +1,9 @@
-# acTyreRotate v1.1 技术规范与核心算法白皮书
+# acTyreRotate v1.2 技术规范与核心算法白皮书
 
 | 项目 | 内容 |
 | :--- | :--- |
-| **文档编号** | `ATR-SPEC-1.1` |
-| **适用版本** | `acTyreRotate v1.1` (CSP Lua) |
+| **文档编号** | `ATR-SPEC-1.2` |
+| **适用版本** | `acTyreRotate v1.2` (CSP Lua) |
 | **目标平台** | Assetto Corsa + Custom Shaders Patch (CSP Lua SDK) |
 | **核心源码** | [acTyreRotate.lua](apps/lua/acTyreRotate/acTyreRotate.lua) / [manifest.ini](apps/lua/acTyreRotate/manifest.ini) |
 | **架构特征** | 独立 Lua 沙盒、零共享内存读取、零原生扩展依赖、实时 $O(1)$ 渲染 |
@@ -13,7 +13,7 @@
 ## 安装与局内交互
 
 ### 【安装步骤】
-1. 将 **`acTyreRotate_v1.1.zip`**（请在 GitHub 右侧 **Releases** 下载）直接拖入 Content Manager 窗口 -> 点击 **Install**；
+1. 将 **`acTyreRotate_v1.2.zip`**（请在 GitHub 右侧 **Releases** 下载）直接拖入 Content Manager 窗口 -> 点击 **Install**；
 2. 若曾安装过早期 Python 版，请删除游戏目录下的 `apps/python/acTyreRotate` 文件夹，避免右侧栏出现两个同名图标；
 3. 进入赛道后在右侧 App 栏开启 **`acTyreRotate`**（需已安装 CSP）。
 

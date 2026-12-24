@@ -1,6 +1,6 @@
-# acTyreRotate V1.1 for Assetto Corsa
+# acTyreRotate V1.2 for Assetto Corsa
 
-[Download the install ZIP](https://github.com/RRLBTXHHH/acTyreRotate/releases/download/v1.1/acTyreRotate_v1.1.zip) · [Source and license](https://github.com/RRLBTXHHH/acTyreRotate/tree/v1.1) · [中文指南](https://github.com/RRLBTXHHH/acTyreRotate/blob/v1.1/docs/USAGE.md)
+[Download the install ZIP](https://github.com/RRLBTXHHH/acTyreRotate/releases/download/v1.2/acTyreRotate_v1.2.zip) · [Source and license](https://github.com/RRLBTXHHH/acTyreRotate/tree/v1.2) · [中文指南](https://github.com/RRLBTXHHH/acTyreRotate/blob/v1.2/docs/USAGE.md)
 
 Original developer **LIUZR** (GitHub username `carl0900`). Maintained by RRLBTXHHH. Distributed under GPL-3.0-only without warranty.
 
@@ -8,9 +8,9 @@ Original developer **LIUZR** (GitHub username `carl0900`). Maintained by RRLBTXH
 
 1. Use Assetto Corsa on Windows with a Custom Shaders Patch (CSP) build that supports Lua apps and DirectWrite. No Python runtime or Pure filter is required. The minimum CSP build has not been established.
 2. Exit the driving session. Back up your old app outside the game directory and note its position and scale. Disable the old Python app in Content Manager under Settings → Assetto Corsa → Apps. Both early builds used version 1.0. Check `apps/python` versus `apps/lua` to identify them.
-3. Drag `acTyreRotate_v1.1.zip` into Content Manager and confirm installation in the download list. Alternatively, merge the ZIP's `apps` folder into the game folder beside `acs.exe`. If you downloaded a GitHub source archive, open its wrapper directory first.
+3. Drag `acTyreRotate_v1.2.zip` into Content Manager and confirm installation in the download list. Alternatively, merge the ZIP's `apps` folder into the game folder beside `acs.exe`. If you downloaded a GitHub source archive, open its wrapper directory first.
 4. Check that `apps/lua/acTyreRotate/` directly contains `manifest.ini`, `icon.png` and `acTyreRotate.lua`. Enable the Lua app if your CSP build provides a switch.
-5. Start a practice session, move the pointer to the right edge of the screen, open **acTyreRotate** and position it on your HUD. Open app settings and verify `acTyreRotate V1.1 Settings`. The old Python INI and window placement are not imported.
+5. Start a practice session, move the pointer to the right edge of the screen, open **acTyreRotate** and position it on your HUD. Open app settings and verify `acTyreRotate v1.2 Settings`. The old Python INI and window placement are not imported.
 
 ## Read the display
 

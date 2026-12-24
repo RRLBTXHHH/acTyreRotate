@@ -1,6 +1,6 @@
-# acTyreRotate V1.1 使用指南
+# acTyreRotate V1.2 使用指南
 
-[项目首页](https://github.com/RRLBTXHHH/acTyreRotate) · [安装包与校验值](https://github.com/RRLBTXHHH/acTyreRotate/releases/tag/v1.1) · [English](https://github.com/RRLBTXHHH/acTyreRotate/blob/v1.1/docs/USAGE_EN.md)
+[项目首页](https://github.com/RRLBTXHHH/acTyreRotate) · [安装包与校验值](https://github.com/RRLBTXHHH/acTyreRotate/releases/tag/v1.2) · [English](https://github.com/RRLBTXHHH/acTyreRotate/blob/v1.2/docs/USAGE_EN.md)
 
 ## 安装和升级
 
@@ -8,8 +8,8 @@
 
 1. 退出驾驶会话。若已装过同名应用，截屏记录位置、缩放和参数，把旧应用目录备份到游戏目录之外。
 2. **从 Python 版升级**时，在 CM 的「设置 → Assetto Corsa → 应用」中取消勾选旧版 `acTyreRotate`。旧文件位于 `apps/python/acTyreRotate/`，旧的 `settings.ini` 仅供对照。Lua 版不会读取它，也不会自动接管旧版的窗口位置。
-3. **从早期 Lua 包升级**时，备份 `apps/lua/acTyreRotate/`，再用 V1.1 覆盖。早期 Lua 包和 Python 包都曾标为 1.0，辨认时看路径。手动改过 Lua 源文件的玩家应先记下改动，更新会替换该文件。
-4. 下载 Release 里的 `acTyreRotate_v1.1.zip`。拖入 CM，打开右上角下载列表，确认安装。也可以直接将包内的 `apps` 文件夹合并至有 `acs.exe` 的目录。
+3. **从早期 Lua 包升级**时，备份 `apps/lua/acTyreRotate/`，再用 V1.2 覆盖。早期 Lua 包和 Python 包都曾标为 1.0，辨认时看路径。手动改过 Lua 源文件的玩家应先记下改动，更新会替换该文件。
+4. 下载 Release 里的 `acTyreRotate_v1.2.zip`。拖入 CM，打开右上角下载列表，确认安装。也可以直接将包内的 `apps` 文件夹合并至有 `acs.exe` 的目录。
 5. 检查下面三个文件是否处在同一层。不要在 `apps` 外多套一层仓库名，也不要出现 `apps/apps`。
 
 ```text
@@ -24,7 +24,7 @@ assettocorsa/
 
 ## 第一次打开
 
-进入练习赛并坐进驾驶舱。将鼠标移到屏幕右边缘，搜索或找到 **acTyreRotate** 并打开。如果 CSP 提供 Lua 应用开关，确认该应用已启用。通过应用栏的设置入口查看 `acTyreRotate V1.1 Settings`。不同 CSP 版本的入口图标可能不同。
+进入练习赛并坐进驾驶舱。将鼠标移到屏幕右边缘，搜索或找到 **acTyreRotate** 并打开。如果 CSP 提供 Lua 应用开关，确认该应用已启用。通过应用栏的设置入口查看 `acTyreRotate v1.2 Settings`。不同 CSP 版本的入口图标可能不同。
 
 把窗口拖至常用位置，若无法拖动请先解除窗口锁定。检查每个常用的 HUD 桌面。中央 `−` 与 `+` 每次按 0.1 倍调整，初始 `1.0x` 点三次 `+` 到 `1.3x`。需要精确数值时用设置页的 **HUD Scale**。CSP 的 `ac.storage` 保存参数，窗口布局由游戏与 CSP 管理。
 
@@ -73,7 +73,7 @@ assettocorsa/
 
 | 现象 | 处理 |
 | --- | --- |
-| CM 装完仍是 1.0，或有两个窗口 | 检查应用清单中 `VERSION = 1.1`，关闭 Python 版，结束会话后重新进入。 |
+| CM 装完仍是 1.0，或有两个窗口 | 检查应用清单中 `VERSION = 1.2`，关闭 Python 版，结束会话后重新进入。 |
 | 右侧找不到应用 | 核对目录层级、文件名、CSP 启用状态及应用栏搜索过滤。切换 HUD 桌面检查窗口是否隐藏。 |
 | 窗口空白或异常 | 使用另一辆原版车进入练习赛交叉检查，保留 CSP Lua 日志中与本应用有关的报错。 |
 | 圈数一直未知 | 检查当前轮胎是否有有效磨损数据，确认已驶出维修区并持续跑圈。部分模组车辆可能无法提供足够数据。 |
