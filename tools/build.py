@@ -22,7 +22,7 @@ def build(output):
         "USAGE_EN.md": Path("docs/USAGE_EN.md"),
     })
     data = {name: (ROOT / src).read_bytes() for name, src in files.items()}
-    if f"acTyreRotate V{version} Settings".encode() not in data["acTyreRotate.lua"]:
+    if f"acTyreRotate v{version} Settings".encode() not in data["acTyreRotate.lua"]:
         raise ValueError("Manifest and settings versions differ")
     output.mkdir(parents=True, exist_ok=True)
     dest = output / f"acTyreRotate_v{version}.zip"

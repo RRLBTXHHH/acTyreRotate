@@ -1,13 +1,9 @@
--- acTyreRotate V1.1 (CSP Lua)
--- Original developer: LIUZR (GitHub: carl0900)
--- 2026-12-24: RRLBTXHHH updated version labels and attribution for the public release.
--- SPDX-License-Identifier: GPL-3.0-only
--- Distributed without warranty. See LICENSE in the repository or LICENSE.txt in the app.
+-- acTyreRotate v1.2 (CSP Lua)
 -- 100% Transparent Tyre HUD:
---   * Uses the CSP Lua API for telemetry and drawing.
+--   * Zero shared-memory reads or native extensions (isolated CSP Lua sandbox, zero conflict with Real Penalty / RP)
 --   * 4 Three-Strip Equal-Width Rounded Tyres:
 --       - Outermost strip: transparent contour + full-width center-symmetric elastic slip bar
---         (Bright Green -> Yellow -> Orange -> Red, smooth spring-damper bounce, hollow red frame on lift)
+--         (Soft White 0..0.4 -> Bright Green 0.4..0.8 -> Green-Yellow Peak 0.8..1.1 -> Orange 1.1..2.5 -> Full Red >=2.5)
 --       - Middle + Inner strips: live tyre temperature (Deep Blue -> Teal -> Bright Green -> Amber -> Orange -> Crimson)
 --         + middle-strip PSI inflation shift + centered pure-white shadowed core temp digits
 --   * 4 Outer Vertical Thin Tyre Wear Bars (AC + CMRT 100/98/96/94% WEAR_CURVE LUT + tyreWear fallback)
@@ -18,13 +14,14 @@ local cfg = ac.storage({
     scale = 1.0,
     bgOpacity = 0.0,
     elasticDamping = 0.52,
-    ndGreen = 0.60,
+    ndWhite = 0.40,
+    ndGreen = 0.80,
     ndYellowMax = 1.10,
     ndRed = 2.50,
     peakHint = true,
 })
 
--- DirectWrite fonts (no bundled font files)
+-- DirectWrite fonts (Windows built-in, zero bundled font files)
 local FONT_SOFT = ui.DWriteFont("Century Gothic;Weight=Medium")
 local FONT_BOLD = ui.DWriteFont("Segoe UI;Weight=Bold")
 
@@ -61,7 +58,7 @@ local function sampleColor(stops, val, alpha)
 end
 
 -- ============================================================================
--- 1. Car tyre data and lookup tables exposed by CSP
+-- 1. Car Tyre Physics, Thermal & Wear LUT Loader (reads even encrypted data.acd)
 -- ============================================================================
 
 local compoundCache = {}
@@ -229,27 +226,31 @@ local function getActiveEntry()
 end
 
 -- ============================================================================
--- 2. Slip and temperature palettes
+-- 2. Color Palettes (Exact acTyreRotate v1.0 Bright Green + Deep Thermal Look)
 -- ============================================================================
 
--- Exact direct ndSlip color mapping:
---   0.0 .. ndGreen     (0.6) : Bright Green (controlled grip)
---   ndGreen .. 1.0     (0.6 .. 1.0) : Bright Green -> Luminous Green-Yellow cusp right at 1.0 peak sweet spot
+-- Exact direct ndSlip color mapping (peripheral-vision tuned):
+--   0.0 .. ndWhite     (0.0 .. 0.4) : Soft Off-White (low speed / straight)
+--   ndWhite .. ndGreen (0.4 .. 0.8) : Bright Green (controlled grip inside limit)
+--   ndGreen .. 1.0     (0.8 .. 1.0) : Bright Green -> Luminous Green-Yellow cusp right at 1.0 peak sweet spot
 --   1.0 .. ndYellowMax (1.0 .. 1.1) : Vivid Bright Yellow (peak grip ceiling)
 --   ndYellowMax .. ndRed (1.1 .. 2.5) : Vibrant Orange (controllable slide / understeer / oversteer)
 --   >= ndRed           (2.5+)       : Full Blazing Red (lockup / spin / loss of control)
 local function mapSlipColor(nd, alpha)
-    local g = clamp(cfg.ndGreen, 0.25, 0.90)
+    local w = clamp(cfg.ndWhite, 0.15, 0.60)
+    local g = math.max(clamp(cfg.ndGreen, 0.45, 0.95), w + 0.15)
     local y = math.max(cfg.ndYellowMax, 1.02)
     local r = math.max(cfg.ndRed, y + 0.40)
+    local gEnter = math.min(g, w + 0.08)
     local peakCusp = math.min(1.00, y - 0.04)
     local oStart = lerp(y, r, 0.14)
     local oMid = lerp(y, r, 0.62)
     local stops = {
-        { 0.00,     { 0.14, 0.82, 0.30 } },
-        { g * 0.5,  { 0.18, 0.90, 0.28 } },
-        { g,        { 0.22, 0.94, 0.24 } },
-        { lerp(g, peakCusp, 0.55), { 0.56, 0.96, 0.16 } },
+        { 0.00,     { 0.86, 0.89, 0.92 } }, -- Calm soft off-white (straight / low speed)
+        { w * 0.88, { 0.88, 0.91, 0.92 } },
+        { gEnter,   { 0.18, 0.88, 0.30 } }, -- Crisp entry into bright green at 0.4
+        { g,        { 0.22, 0.95, 0.24 } }, -- 0.8 bright green ceiling
+        { lerp(g, peakCusp, 0.50), { 0.56, 0.96, 0.16 } },
         { peakCusp, { 0.86, 0.96, 0.08 } }, -- Exact 1.00 green-yellow sweet-spot cusp
         { y,        { 0.98, 0.82, 0.05 } }, -- 1.10 vivid yellow top
         { oStart,   { 0.98, 0.48, 0.04 } }, -- Crisp orange entry right past 1.10
@@ -516,7 +517,7 @@ local function updatePhysics(dt)
 end
 
 -- ============================================================================
--- 4. Vector and DirectWrite renderer with outer wear bars
+-- 4. Vector + DirectWrite Renderer (Exact v1.0 Aesthetics + Outer Wear Bars)
 -- ============================================================================
 
 local COL_WHITE = rgbm(1.0, 1.0, 1.0, 1.0)
@@ -540,15 +541,19 @@ local function drawCenteredShadowText(text, font, pxSize, cx, cy, col, shOff)
 end
 
 -- Piecewise bar height directly mapped to real ndSlip bands:
---   0.0 -> ndGreen     (0.6) : 4.5 -> 15.5px (~47% height)
---   ndGreen -> ndYellowMax (0.6 -> 1.1) : 15.5 -> 22.5px (~68% height; 1.0 peak right near ~21px)
---   ndYellowMax -> ndRed   (1.1 -> 2.5) : 22.5 -> 33.0px (100% full height at >= 2.5!)
-local function satToHalfH(nd, hhMin, hhGreen, hhYellow, hhMax)
-    local g = clamp(cfg.ndGreen, 0.25, 0.90)
+--   0.0 -> ndWhite       (0.0 .. 0.4) : 4.5 -> 10.5px (~32% height)
+--   ndWhite -> ndGreen   (0.4 .. 0.8) : 10.5 -> 17.0px (~52% height)
+--   ndGreen -> ndYellowMax (0.8 .. 1.1) : 17.0 -> 22.5px (~68% height; 1.0 peak right near ~20.7px)
+--   ndYellowMax -> ndRed (1.1 .. 2.5) : 22.5 -> 33.0px (100% full height at >= 2.5!)
+local function satToHalfH(nd, hhMin, hhWhite, hhGreen, hhYellow, hhMax)
+    local w = clamp(cfg.ndWhite, 0.15, 0.60)
+    local g = math.max(clamp(cfg.ndGreen, 0.45, 0.95), w + 0.15)
     local y = math.max(cfg.ndYellowMax, 1.02)
     local r = math.max(cfg.ndRed, y + 0.40)
-    if nd <= g then
-        return lerp(hhMin, hhGreen, clamp(nd / g, 0.0, 1.0))
+    if nd <= w then
+        return lerp(hhMin, hhWhite, clamp(nd / w, 0.0, 1.0))
+    elseif nd <= g then
+        return lerp(hhWhite, hhGreen, clamp((nd - w) / (g - w), 0.0, 1.0))
     elseif nd <= y then
         return lerp(hhGreen, hhYellow, clamp((nd - g) / (y - g), 0.0, 1.0))
     end
@@ -585,7 +590,7 @@ end
 local function drawTyre(idx, tx, ty, th, isLeft, s, wheel, ax, simTime)
     local wOut, wMid, wIn, gap = 19.0 * s, 19.0 * s, 19.0 * s, 1.5 * s
     local rad = 7.5 * s
-    local hhMin, hhGreen, hhYellow, hhMax = 4.5 * s, 15.5 * s, 22.5 * s, th * 0.5
+    local hhMin, hhWhite, hhGreen, hhYellow, hhMax = 4.5 * s, 10.5 * s, 17.0 * s, 22.5 * s, th * 0.5
 
     local coreTemp = wheel.tyreCoreTemperature or 65.0
     local psi = wheel.tyrePressure or 26.0
@@ -601,7 +606,7 @@ local function drawTyre(idx, tx, ty, th, isLeft, s, wheel, ax, simTime)
     local sc = mapSlipColor(satCol, 1.0)
     local peakGlow = wheelLift[idx] and 0.0 or peakSweetSpotIntensity(satCol)
     local over = satCol >= cfg.ndYellowMax
-    local ba = over and 0.95 or ((satCol < cfg.ndGreen) and 0.58 or 0.86)
+    local ba = over and 0.95 or ((satCol < cfg.ndWhite) and 0.45 or ((satCol < cfg.ndGreen) and 0.68 or 0.86))
     local bt = over and math.max(1.2, 1.55 * s) or math.max(1.0, 1.2 * s)
     local mix = over and 0.72 or 0.45
     local br, bg, bb = lerp(0.92, sc.r, mix), lerp(0.92, sc.g, mix), lerp(0.92, sc.b, mix)
@@ -646,9 +651,10 @@ local function drawTyre(idx, tx, ty, th, isLeft, s, wheel, ax, simTime)
         local lh = 9.5 * s
         ui.drawRect(vec2(xOut + inset, cy - lh), vec2(xOut + wOut - inset, cy + lh), COL_RED_LIFT, math.min(rad, lh), outerCorners, math.max(1.4, 1.7 * s))
     else
-        local hh = satToHalfH(satEl, hhMin, hhGreen, hhYellow, hhMax)
+        local hh = satToHalfH(satEl, hhMin, hhWhite, hhGreen, hhYellow, hhMax)
         local by, bh = cy - hh, hh * 2.0
-        local fillA = lerp(0.86, 0.96, clamp(satCol / math.max(0.4, cfg.ndYellowMax), 0.0, 1.0))
+        local fillA = (satCol < cfg.ndWhite) and lerp(0.58, 0.72, clamp(satCol / math.max(0.1, cfg.ndWhite), 0.0, 1.0))
+                      or lerp(0.84, 0.96, clamp((satCol - cfg.ndWhite) / math.max(0.3, cfg.ndYellowMax - cfg.ndWhite), 0.0, 1.0))
         local barCol = mapSlipColor(satCol, fillA)
         local rc = math.min(rad, hh)
         ui.drawRectFilled(vec2(xOut, by), vec2(xOut + wOut, by + bh), barCol, rc, outerCorners)
@@ -800,7 +806,7 @@ function script.windowMain(dt)
 end
 
 function script.windowSettings(dt)
-    ui.text("acTyreRotate V1.1 Settings")
+    ui.text("acTyreRotate v1.2 Settings")
     ui.separator()
     local v
     v = ui.slider("##atr_scale", cfg.scale, 0.50, 2.50, "HUD Scale: %.2fx")
@@ -811,18 +817,19 @@ function script.windowSettings(dt)
     cfg.elasticDamping = v
     ui.separator()
     ui.text("Direct ndSlip Thresholds")
-    cfg.ndGreen = ui.slider("##atr_ng", cfg.ndGreen, 0.30, 0.90, "Green Max (ndSlip): %.2f")
-    cfg.ndYellowMax = ui.slider("##atr_ny", cfg.ndYellowMax, 1.02, 1.80, "Yellow Max (ndSlip): %.2f")
+    cfg.ndWhite = ui.slider("##atr_nw", cfg.ndWhite, 0.15, 0.60, "Soft White Max (ndSlip): %.2f")
+    cfg.ndGreen = ui.slider("##atr_ng", cfg.ndGreen, 0.45, 0.95, "Bright Green Max (ndSlip): %.2f")
+    cfg.ndYellowMax = ui.slider("##atr_ny", cfg.ndYellowMax, 1.02, 1.80, "Yellow Peak Max (ndSlip): %.2f")
     cfg.ndRed = ui.slider("##atr_nr", cfg.ndRed, 1.50, 4.00, "Full Red (ndSlip): %.2f")
     if ui.checkbox("1.0 Peak Grip White Glow Hint", cfg.peakHint) then
         cfg.peakHint = not cfg.peakHint
     end
     if ui.button("Reset Defaults") then
         cfg.scale, cfg.bgOpacity, cfg.elasticDamping = 1.0, 0.0, 0.52
-        cfg.ndGreen, cfg.ndYellowMax, cfg.ndRed, cfg.peakHint = 0.60, 1.10, 2.50, true
+        cfg.ndWhite, cfg.ndGreen, cfg.ndYellowMax, cfg.ndRed, cfg.peakHint = 0.40, 0.80, 1.10, 2.50, true
     end
 end
 
--- Also expose the manifest callbacks as globals.
+-- Export global entrypoints for full compatibility across all CSP versions
 windowMain = script.windowMain
 windowSettings = script.windowSettings

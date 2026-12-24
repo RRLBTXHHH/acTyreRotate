@@ -51,7 +51,7 @@ press(65, 25)
 assert(config.scale == 0.5)
 toggle = true
 windowSettings(0.016)
-assert(labels["acTyreRotate V1.1 Settings"] and not config.peakHint)
+assert(labels["acTyreRotate v1.2 Settings"] and not config.peakHint)
 toggle, reset = false, true
 windowSettings(0.016)
 assert(config.scale == 1 and config.peakHint and config.bgOpacity == 0)
