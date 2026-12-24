@@ -18,7 +18,7 @@ class ReleaseTests(TestCase):
         with TemporaryDirectory() as tmp:
             output = Path(tmp)
             path = build(output)
-            self.assertEqual(path.name, "acTyreRotate_v1.1.zip")
+            self.assertEqual(path.name, "acTyreRotate_v1.2.zip")
             digest = sha256(path.read_bytes()).hexdigest()
             self.assertEqual((output / "SHA256SUMS.txt").read_text().split(), [digest, path.name])
             self.assertEqual(sha256(build(output).read_bytes()).hexdigest(), digest)
