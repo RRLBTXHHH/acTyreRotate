@@ -1,6 +1,6 @@
 # 更新记录
 
-## V1.2 · 2026-12-24
+## [V1.2](https://github.com/RRLBTXHHH/acTyreRotate/releases/tag/v1.2) · 2026-12-24
 
 - 同步 LIUZR（`carl0900`）提供的 v1.2 原包。低滑移时，轮胎外侧的滑移条呈柔白色，滑移增加时逐渐转为亮绿。条高和透明度也随滑移分段变化。
 - 设置页新增 `Soft White Max`，默认值为 0.40。`Bright Green Max` 的默认值从 0.60 调至 0.80。黄色和红色阈值仍为 1.10 和 2.50。

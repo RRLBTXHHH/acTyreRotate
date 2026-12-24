@@ -44,7 +44,7 @@ python -m venv .venv
 
 ```powershell
 python -B tools/build.py
-Get-FileHash .\dist\acTyreRotate_v1.1.zip -Algorithm SHA256
+Get-FileHash .\dist\acTyreRotate_v1.2.zip -Algorithm SHA256
 Get-Content .\dist\SHA256SUMS.txt
 ```
 
